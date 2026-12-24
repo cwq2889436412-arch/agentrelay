@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentRelay — Multi-Agent Coding Pipeline</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0b1020;--panel:#121a33;--panel2:#182243;--line:#26315e;--text:#eef2ff;--muted:#9aa7d0;--accent:#6c8cff;--green:#34d399;--amber:#fbbf24;--red:#f87171;--purple:#c084fc}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#24306b 0,transparent 60%),radial-gradient(700px 400px at 0% 110%,#123a3a 0,transparent 55%),var(--bg);color:var(--text);min-height:100vh}
+  header{max-width:1180px;margin:0 auto;padding:34px 22px 10px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .logo{font-size:34px;font-weight:800;letter-spacing:-.5px}.logo span{color:var(--accent)}
+  .tag{color:var(--muted);margin-top:6px;font-size:15px}
+  .badge{border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:999px;color:var(--muted);font-size:13px}
+  .badge b{color:var(--green)}
+  main{max-width:1180px;margin:0 auto;padding:18px 22px 44px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  .taskrow{display:flex;gap:12px;flex-wrap:wrap}
+  input[type=text]{flex:1;min-width:260px;background:#0d1430;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:14px 16px;font-size:16px;outline:none}
+  input[type=text]:focus{border-color:var(--accent)}
+  button{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer}
+  button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:wait}
+  .chips{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:#0d1430;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer}
+  .chip:hover{color:var(--text);border-color:var(--accent)}
+  .agents{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+  @media(max-width:900px){.agents{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.agents{grid-template-columns:1fr}}
+  .agent{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;position:relative;transition:.3s;opacity:.55}
+  .agent.active{opacity:1;border-color:var(--accent);box-shadow:0 0 0 2px rgba(108,140,255,.35),0 14px 30px rgba(0,0,0,.35);transform:translateY(-3px)}
+  .agent.done{opacity:1;border-color:rgba(52,211,153,.55)}
+  .avatar{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;margin-bottom:12px}
+  .a1{background:#1d2c5e}.a2{background:#123a3a}.a3{background:#3a2a12}.a4{background:#2e1a47}
+  .agent h3{font-size:17px}.role{color:var(--muted);font-size:13px;margin:4px 0 10px;line-height:1.45}
+  .status{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .agent.active .status{color:var(--amber)}.agent.done .status{color:var(--green)}
+  .bar{height:6px;background:#0d1430;border-radius:99px;margin-top:12px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:99px;transition:width .5s}
+  .arrow{text-align:center;color:var(--muted);font-size:13px;margin:10px 0 0;letter-spacing:.2em}
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  h2{font-size:16px;margin-bottom:14px}
+  #log{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.65;min-height:300px;max-height:430px;overflow:auto}
+  .line{padding:7px 10px;border-radius:9px;margin-bottom:6px;background:rgba(255,255,255,.03);animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .who{font-weight:800}.planner{color:var(--accent)}.coder{color:var(--green)}.reviewer{color:var(--amber)}.summarizer{color:var(--purple)}.system{color:var(--muted)}
+  .handoff{border:1px dashed var(--line);color:var(--muted);text-align:center;font-size:12px;cursor:pointer}
+  .handoff:hover{border-color:var(--accent);color:var(--text)}
+  .debate{border-left:3px solid var(--amber);background:rgba(251,191,36,.06)}
+  .arbitrate{border-left:3px solid var(--accent);background:rgba(108,140,255,.08)}
+  #inspector{margin-top:16px;background:#0d1430;border:1px solid var(--accent);border-radius:14px;padding:16px;display:none}
+  #inspector h3{font-size:14px;margin-bottom:8px;color:var(--accent)}
+  #inspector pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;color:#dbe4ff}
+  #diff{margin-top:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;display:none}
+  #diff .del{background:rgba(248,113,113,.12);color:#fca5a5;padding:3px 8px;border-radius:6px}
+  #diff .add{background:rgba(52,211,153,.12);color:#6ee7b7;padding:3px 8px;border-radius:6px}
+  #diff .ctx{color:var(--muted);padding:3px 8px}
+  .bug{border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.08)}
+  .fix{border:1px solid rgba(52,211,153,.5);background:rgba(52,211,153,.08)}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .metric{background:#0d1430;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .metric b{font-size:28px;display:block}.metric span{color:var(--muted);font-size:13px}
+  #final{margin-top:16px;white-space:pre-wrap;line-height:1.6;color:#dbe4ff;background:#0d1430;border:1px solid var(--line);border-radius:14px;padding:16px;min-height:120px}
+  footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:var(--muted);font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo">Agent<span>Relay</span></div>
+    <div class="tag">One task. Four AI agents. A visible relay of planning, coding, review, and delivery.</div>
+  </div>
+  <div class="badge">ForgeHacks 2026 · Open Innovation · <b>no API key needed</b></div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="taskrow">
+      <input id="task" type="text" value="Build a study planner web app for students" aria-label="Task">
+      <button id="run">▶ Run the relay</button>
+    </div>
+    <div class="chips">
+      <span class="chip">Build a study planner web app for students</span>
+      <span class="chip">Make a mini game where you stop rising water at the red line</span>
+      <span class="chip">Analyze sales data and find why revenue dropped</span>
+      <span class="chip">Create a landing page for a coffee shop</span>
+    </div>
+  </section>
+
+  <section class="agents" id="agents">
+    <article class="agent" data-agent="planner"><div class="avatar a1">🧭</div><h3>Planner</h3><p class="role">Breaks the task into steps, picks the stack, defines “done”.</p><div class="status">Idle</div><div class="bar"><i></i></div></article>
+    <article class="agent" data-agent="coder"><div class="avatar a2">💻</div><h3>Coder</h3><p class="role">Writes the first working version and hands over artifacts.</p><div class="status">Idle</div><div class="bar"><i></i></div></article>
+    <article class="agent" data-agent="reviewer"><div class="avatar a3">🔍</div><h3>Reviewer</h3><p class="role">Tests edge cases, catches bugs, sends work back with fixes.</p><div class="status">Idle</div><div class="bar"><i></i></div></article>
+    <article class="agent" data-agent="summarizer"><div class="avatar a4">✨</div><h3>Summarizer</h3><p class="role">Packages the result: what shipped, how to use it, what's next.</p><div class="status">Idle</div><div class="bar"><i></i></div></article>
+  </section>
+  <div class="arrow">PLANNER → CODER → REVIEWER → CODER (FIX) → SUMMARIZER</div>
+
+  <section class="grid">
+    <div class="card"><h2>🔴 Live relay log <span style="color:var(--muted);font-size:12px">— click any handoff to inspect the artifact</span></h2><div id="log"><div class="line"><span class="who system">SYSTEM</span> — Press “Run the relay” and watch four agents collaborate.</div></div></div>
+    <div>
+      <div class="card"><h2>Impact</h2><div class="metrics">
+        <div class="metric"><b id="mAgents">0</b><span>agents collaborated</span></div>
+        <div class="metric"><b id="mHandoffs">0</b><span>artifact handoffs</span></div>
+        <div class="metric"><b id="mBugs">0</b><span>issues caught in review</span></div>
+        <div class="metric"><b id="mSaved">0h</b><span>estimated time saved</span></div>
+      </div></div>
+      <div class="card" style="margin-top:16px"><h2>✅ Final delivery</h2><div id="final">Your finished result will appear here after the relay completes.</div><div id="diff"></div></div>
+    </div>
+  </section>
+<section class="card" id="inspector"><h3 id="inspTitle">Artifact</h3><pre id="inspBody"></pre></section>
+</main>
+<footer>AgentRelay is a front-end simulation with a rule engine: it demonstrates multi-agent orchestration — task decomposition, artifact handoffs, adversarial review, and a fix loop — without sending your data anywhere. Swap the rule engine for real LLM APIs and the same relay becomes a production pipeline.</footer>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let running=false;
+
+function planFor(task){
+  const t=task.toLowerCase();
+  if(t.includes('game')) return {kind:'game',stack:'single-file HTML + Canvas-free DOM animation',steps:['Define the one-tap core loop','Build rising-water animation and scoring','Add combo + best-score storage','Polish for a 3-second first impression'],bug:'Reviewer test: tapping after game-over still adds score.',fix:'Coder fix: guard input with a gameState check and add a regression test.',deliver:'A playable one-tap mini game: stop the water at the red line, combo scoring, best score saved locally.'};
+  if(t.includes('data')||t.includes('sales')||t.includes('revenue')||t.includes('analy')) return {kind:'analysis',stack:'Python-style pipeline (clean → aggregate → explain)',steps:['Profile the dataset and flag missing values','Aggregate revenue by week and channel','Compare cohorts to isolate the drop','Write findings with evidence'],bug:'Reviewer test: refunds were counted as positive revenue.',fix:'Coder fix: subtract refunds before aggregation; drop shrinks from 18% to a real 7%.',deliver:'A findings report: revenue fell 7%, driven by one channel; refunds had inflated the apparent drop.'};
+  if(t.includes('study')||t.includes('planner')||t.includes('todo')||t.includes('task app')) return {kind:'planner',stack:'single-file web app, local storage',steps:['Define subjects, deadlines, and study sessions','Design today view and weekly plan','Build add/complete session workflow','Add streaks and persistence'],bug:'Reviewer test: completing a session twice double-counts study time.',fix:'Coder fix: make completion idempotent and add a regression test.',deliver:'A study planner with today/weekly views, session tracking, streaks, and saved progress.'};
+  if(t.includes('landing')||t.includes('coffee')||t.includes('page')||t.includes('website')) return {kind:'web',stack:'responsive HTML/CSS, zero dependencies',steps:['Define audience and one clear call-to-action','Draft hero, menu, and location sections','Build responsive layout','Check mobile rendering and contrast'],bug:'Reviewer test: hero text overflows on a 360px phone screen.',fix:'Coder fix: fluid type with clamp() and a stacked mobile layout.',deliver:'A responsive landing page with hero, menu, hours, and a tap-to-order call-to-action.'};
+  return {kind:'app',stack:'single-file web app, local storage',steps:['Clarify the core user job','Design the smallest useful feature set','Build the interactive prototype','Add persistence and empty states'],bug:'Reviewer test: empty input creates a blank item.',fix:'Coder fix: validate input and show a friendly hint instead.',deliver:'A working prototype with the core workflow, saved state, and friendly empty states.'};
+}
+
+
+const DEBATE={
+ game:{defense:'That tap happens after game-over — nobody does that in real play.',rebuttal:'Kids mash the screen. My test tapped 12 times and scored 12 points on a finished game.',ruling:'Reviewer is right: input must be dead when the game ends. Coder, guard it.'},
+ analysis:{defense:'Refunds are only 3% of orders — the trend still holds either way.',rebuttal:'3% of orders, but 11 points of your 18% drop. The headline number is wrong.',ruling:'Numbers must be defensible. Subtract refunds and re-run.'},
+ planner:{defense:'Double-tapping complete is a user error, not a bug.',rebuttal:'It inflates study time — the one metric students trust. Reproduced twice.',ruling:'Idempotency is cheap. Fix it and add the regression test.'},
+ web:{defense:'360px is an old phone. Most users are on bigger screens.',rebuttal:'Your target café customers include budget Androids. The headline is literally cut off.',ruling:'Mobile-first was in the plan. Fluid type, stacked layout.'},
+ app:{defense:'Blank items are harmless — users can delete them.',rebuttal:'They pollute saved state and break counts downstream.',ruling:'Validate at the boundary. Friendly hint, no blank items.'}
+};
+const DIFF={
+ game:['- onTap(){ score += pointsFor(height); }','+ onTap(){ if(gameState!=="playing") return; score += pointsFor(height); }'],
+ analysis:['- revenue = sum(order.amount)','+ revenue = sum(order.amount) - sum(order.refunds)  # drop: 18% -> 7%'],
+ planner:['- complete(id){ minutes += session.minutes; }','+ complete(id){ if(done.has(id)) return; done.add(id); minutes += session.minutes; }'],
+ web:['- .hero h1{ font-size:64px; }','+ .hero h1{ font-size:clamp(32px,9vw,64px); }'],
+ app:['- add(text){ items.push(text); }','+ add(text){ if(!text.trim()) return hint("Type something first"); items.push(text); }']
+};
+function inspect(title,body){$('#inspector').style.display='block';$('#inspTitle').textContent='🔎 Artifact inspector — '+title;$('#inspBody').textContent=body;$('#inspector').scrollIntoView({behavior:'smooth',block:'nearest'});}
+
+function setAgent(name,state,pct){
+  const el=document.querySelector(`[data-agent="${name}"]`);
+  el.classList.toggle('active',state==='active');
+  el.classList.toggle('done',state==='done');
+  el.querySelector('.status').textContent=state==='active'?'Working…':state==='done'?'Done ✓':'Idle';
+  el.querySelector('.bar i').style.width=pct+'%';
+}
+function resetAgents(){['planner','coder','reviewer','summarizer'].forEach(a=>setAgent(a,'idle',0));}
+function log(who,text,cls=''){
+  const d=document.createElement('div');d.className='line '+cls;
+  d.innerHTML=`<span class="who ${who.toLowerCase()}">${who}</span> — ${text}`;
+  $('#log').appendChild(d);$('#log').scrollTop=$('#log').scrollHeight;
+}
+function handoff(text,title,body){const d=document.createElement('div');d.className='line handoff';d.textContent='⇢ HANDOFF · '+text+'  (click to inspect)';d.title='Inspect artifact';d.addEventListener('click',()=>inspect(title||text,body||''));$('#log').appendChild(d);$('#log').scrollTop=$('#log').scrollHeight;}
+
+async function run(){
+  if(running)return; running=true;
+  const btn=$('#run');btn.disabled=true;btn.textContent='Running…';
+  const task=$('#task').value.trim()||'Build a study planner web app for students';
+  const p=planFor(task);
+  $('#log').innerHTML='';resetAgents();
+  $('#mAgents').textContent='0';$('#mHandoffs').textContent='0';$('#mBugs').textContent='0';$('#mSaved').textContent='0h';
+  $('#final').textContent='Relay in progress…';$('#diff').style.display='none';$('#inspector').style.display='none';
+  let handoffs=0;
+  log('SYSTEM',`New task received: “${task}”`);await sleep(650);
+
+  setAgent('planner','active',40);
+  log('PLANNER',`Decomposing into ${p.steps.length} steps. Stack: ${p.stack}.`);await sleep(800);
+  for(const s of p.steps){log('PLANNER','• '+s);await sleep(420);}
+  setAgent('planner','done',100);$('#mAgents').textContent='1';
+  handoff('plan.md → Coder','plan.md',`# Plan\nTask: ${task}\nStack: ${p.stack}\n\nSteps:\n${p.steps.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nDefinition of done: core workflow works, edge cases reviewed, delivery notes written.`);handoffs++;$('#mHandoffs').textContent=handoffs;await sleep(600);
+
+  setAgent('coder','active',45);
+  log('CODER','Building v1 from the plan…');await sleep(900);
+  log('CODER','Core workflow works. Handing build to Reviewer.');await sleep(650);
+  setAgent('coder','done',100);$('#mAgents').textContent='2';
+  handoff('build v1 → Reviewer','build v1',`Build v1 ready for review.\nStack: ${p.stack}\nImplemented: ${p.steps.join('; ')}.\nKnown risk: edge cases not yet tested — that is the Reviewer's job.`);handoffs++;$('#mHandoffs').textContent=handoffs;await sleep(600);
+
+  setAgent('reviewer','active',50);
+  log('REVIEWER','Running edge-case checks…');await sleep(900);
+  log('REVIEWER',p.bug,'bug');$('#mBugs').textContent='1';await sleep(850);
+  const db=DEBATE[p.kind];
+  setAgent('coder','active',60);log('CODER','“'+db.defense+'”','debate');await sleep(950);
+  setAgent('reviewer','active',75);log('REVIEWER','“'+db.rebuttal+'”','debate');await sleep(950);
+  setAgent('planner','active',85);log('PLANNER','⚖ Arbitration: '+db.ruling,'arbitrate');await sleep(950);
+  setAgent('planner','done',100);
+  setAgent('reviewer','done',100);$('#mAgents').textContent='3';
+  handoff('bug report → Coder','bug report',`Severity: high\nFinding: ${p.bug}\nReproduced: yes, deterministic.\nExpected: behavior matches the plan's definition of done.\nRequested: fix + regression test before re-review.`);handoffs++;$('#mHandoffs').textContent=handoffs;await sleep(600);
+
+  setAgent('coder','active',70);
+  log('CODER',p.fix,'fix');await sleep(900);
+  log('CODER','Fix verified. Re-review passed ✓');await sleep(650);
+  setAgent('coder','done',100);
+  handoff('build v2 (fixed) → Summarizer','build v2',`Fix applied: ${p.fix}\nRe-review: passed ✓\nDiff:\n${DIFF[p.kind].join('\n')}`);handoffs++;$('#mHandoffs').textContent=handoffs;await sleep(600);
+
+  setAgent('summarizer','active',60);
+  log('SUMMARIZER','Packaging delivery notes…');await sleep(800);
+  setAgent('summarizer','done',100);$('#mAgents').textContent='4';$('#mSaved').textContent='6h';
+  log('SUMMARIZER','Done. Four agents, '+handoffs+' handoffs, 1 bug caught before it reached the user.');
+  const df=$('#diff');df.style.display='block';df.innerHTML='<div class="ctx">Before / after — the fix the Reviewer forced:</div><div class="del">'+DIFF[p.kind][0]+'</div><div class="add">'+DIFF[p.kind][1]+'</div>';
+  $('#final').textContent=`Task: ${task}\n\nDelivered: ${p.deliver}\n\nHow: Planner decomposed → Coder built → Reviewer caught a real edge case → Coder fixed → Summarizer shipped.\nNext: connect real LLM APIs to each agent card; the relay protocol stays the same.`;
+  btn.disabled=false;btn.textContent='▶ Run the relay';running=false;
+}
+$('#run').addEventListener('click',run);
+$$('.chip').forEach(c=>c.addEventListener('click',()=>{$('#task').value=c.textContent;}));
+$('#task').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+</script>
+</body>
+</html>
